@@ -75,6 +75,7 @@
         <div class="flex items-center gap-3 flex-wrap">
           <label for="selectProfessor" class="font-bold text-slate-700 text-sm">Selecione o Professor(a):</label>
           <select id="selectProfessor" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white font-semibold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[200px]"></select>
+          <button onclick="exportarPDFProfessor()" class="px-3 py-2 rounded-lg text-sm font-semibold bg-rose-600 text-white hover:bg-rose-500 transition cursor-pointer" title="Baixar horário individual em PDF">📄 Exportar PDF</button>
         </div>
         <div id="resumoProfessor" class="flex flex-wrap gap-2 text-xs font-semibold"></div>
       </div>
@@ -627,7 +628,50 @@ function renderTabelaTurma() {
   atualizarSelectAnos('2026');
 })();
 </script>
+<script>
+window.exportarPDFProfessor = function() {
+  if (!window.jspdf || !window.jspdf.jsPDF) { alert('Biblioteca jsPDF não carregou.'); return; }
+  const profSel = document.getElementById('selectProfessor')?.value;
+  if (!profSel) return;
+  const ano = document.getElementById('selectAno')?.value || '2026';
+  const profNorm = normalizarTexto(profSel);
+  let totalSemana = 0;
+  const totalDia = { Segunda: 0, Terça: 0, Quarta: 0, Quinta: 0, Sexta: 0 };
+  const body = SLOTS.map(slot => {
+    if (slot.intervalo) return [slot.label, slot.hora, slot.label, slot.label, slot.label, slot.label, slot.label];
+    return [slot.label, slot.hora, ...DIAS.map(dia => {
+      const achados = [];
+      DADOS[dia][slot.key].forEach((cel, idx) => {
+        const p = extrairProfessor(cel);
+        if (p && normalizarTexto(p) === profNorm) achados.push(TURMAS[idx] + '\n' + extrairDisciplina(cel));
+      });
+      if (!achados.length) return '—';
+      totalSemana += achados.length; totalDia[dia] += achados.length;
+      return achados.join('\n\n');
+    })];
+  });
+  const doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  doc.setFontSize(15); doc.setTextColor(30, 41, 59);
+  doc.text(`Horário Individual (${ano}) - Professor(a): ${profSel}`, 10, 14);
+  doc.setFontSize(9); doc.setTextColor(71, 85, 105);
+  doc.text(`Total na semana: ${totalSemana} aula(s)   |   ` + DIAS.map(d => `${d.slice(0,3)}: ${totalDia[d]}`).join('   |   '), 10, 21);
+  doc.autoTable({
+    head: [['Aula', 'Horário', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta']],
+    body, startY: 26, margin: { left: 10, right: 10, bottom: 10 }, theme: 'grid',
+    styles: { fontSize: 8, cellPadding: 2.5, halign: 'center', valign: 'middle', overflow: 'linebreak' },
+    headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold', fontSize: 9 },
+    columnStyles: { 0: { cellWidth: 18, fontStyle: 'bold' }, 1: { cellWidth: 26 } },
+    didParseCell: d => {
+      if (d.section === 'body' && (d.cell.raw === 'Intervalo' || d.cell.raw === 'Almoço')) {
+        d.cell.styles.fillColor = [254, 243, 199]; d.cell.styles.textColor = [146, 64, 14]; d.cell.styles.fontStyle = 'bold';
+      }
+    }
+  });
+  doc.save('horario-' + normalizarTexto(profSel).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.pdf');
+};
+</script>
 </body>
 </html>
+
 
 
