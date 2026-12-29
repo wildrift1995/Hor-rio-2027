@@ -90,6 +90,7 @@
           <label for="selectProfessor" class="font-bold text-slate-700 text-sm">Professor(a):</label>
           <select id="selectProfessor" class="px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white font-semibold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[210px]"></select>
         </div>
+        <button type="button" onclick="renomearProfessor()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-amber-500 text-white hover:bg-amber-600 shadow-sm transition cursor-pointer" title="Substituir o nome do professor em todas as aulas">✏️ Renomear</button>
         <button type="button" onclick="exportarPDFProfessor()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-500 shadow-sm transition cursor-pointer">📄 Exportar PDF (Retrato)</button>
       </div>
 
@@ -718,8 +719,63 @@ window.exportarPDFProfessor = function() {
 
 if (document.getElementById('selectProfessor')) window.renderTabelaProfessor();
 </script>
+<script id="script-renomear-prof">
+window.renomearProfessor = function() {
+  const sel = document.getElementById('selectProfessor');
+  const antigo = sel ? sel.value : '';
+  if (!antigo) { alert('Selecione um professor primeiro.'); return; }
+
+  const novoRaw = prompt(`Digite o novo nome para substituir "${antigo}" em todas as aulas:`, antigo);
+  if (novoRaw === null) return;
+  const novo = novoRaw.trim();
+  if (!novo || novo === antigo) return;
+
+  const antigoNorm = normalizarTexto(antigo);
+  let alteracoes = 0;
+
+  DIAS.forEach(dia => {
+    SLOTS.forEach(slot => {
+      if (slot.intervalo || !DADOS[dia] || !DADOS[dia][slot.key]) return;
+      DADOS[dia][slot.key] = DADOS[dia][slot.key].map(cel => {
+        if (!cel) return cel;
+        const p = extrairProfessor(cel);
+        if (p && normalizarTexto(p) === antigoNorm) {
+          alteracoes++;
+          return String(cel).replace(p, novo);
+        }
+        return cel;
+      });
+    });
+  });
+
+  if (alteracoes === 0) {
+    alert(`Nenhuma aula encontrada para "${antigo}".`);
+    return;
+  }
+
+  // Salva no navegador (usa a função existente do sistema, se houver)
+  if (typeof salvarDados === 'function') salvarDados();
+  else if (typeof salvarNoLocalStorage === 'function') salvarNoLocalStorage();
+
+  // Atualiza a lista de professores e mantém o novo nome selecionado
+  if (typeof popularSelectProfessores === 'function') popularSelectProfessores();
+  else if (typeof preencherProfessores === 'function') preencherProfessores();
+  else if (sel) {
+    const opt = Array.from(sel.options).find(o => o.value === antigo);
+    if (opt) { opt.value = novo; opt.textContent = novo; }
+  }
+
+  if (sel) sel.value = novo;
+  if (typeof renderTabelaProfessor === 'function') renderTabelaProfessor();
+  if (typeof renderTabelaGeral === 'function') renderTabelaGeral();
+  if (typeof renderizar === 'function') renderizar();
+
+  alert(`Pronto! "${antigo}" foi substituído por "${novo}" em ${alteracoes} aula(s).`);
+};
+</script>
 </body>
 </html>
+
 
 
 
