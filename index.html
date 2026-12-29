@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
@@ -73,25 +73,20 @@
 
         <!-- ABA 2: POR PROFESSOR -->
     <section id="viewProfessor" class="hidden space-y-4 max-w-[820px] mx-auto">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 no-print">
         <div class="flex items-center gap-3 flex-wrap">
           <label for="selectProfessor" class="font-bold text-slate-700 text-sm">Professor(a):</label>
-          <select id="selectProfessor" class="px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white font-semibold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[200px]"></select>
-          <button onclick="exportarPDFProfessor()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-500 shadow-sm transition cursor-pointer" title="Baixar horário individual em PDF (Retrato)">📄 Exportar PDF</button>
+          <select id="selectProfessor" class="px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white font-semibold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[210px]"></select>
         </div>
+        <button type="button" onclick="exportarPDFProfessor()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-500 shadow-sm transition cursor-pointer">📄 Exportar PDF (Retrato)</button>
       </div>
 
       <div class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
         <div class="bg-gradient-to-r from-indigo-700 to-indigo-500 text-white p-5">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-              <p class="text-indigo-200 text-xs uppercase tracking-wider font-semibold">Horário Individual • Formato Retrato</p>
-              <h2 id="tituloProfessor" class="text-2xl font-bold mt-0.5">—</h2>
-            </div>
-            <div id="resumoProfessor" class="flex flex-wrap gap-1.5 text-xs font-semibold"></div>
-          </div>
+          <p class="text-indigo-200 text-xs uppercase tracking-wider font-semibold">Horário Individual • Formato Retrato</p>
+          <h2 id="tituloProfessor" class="text-2xl font-bold mt-0.5">—</h2>
+          <div id="resumoProfessor" class="flex flex-wrap gap-1.5 text-xs font-semibold mt-3"></div>
         </div>
-
         <div class="overflow-x-auto p-3">
           <table class="w-full text-xs border-collapse">
             <thead>
@@ -713,6 +708,7 @@ if (document.getElementById('selectProfessor')) window.renderTabelaProfessor();
 </script>
 </body>
 </html>
+
 
 
 
