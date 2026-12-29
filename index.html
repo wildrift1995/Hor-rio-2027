@@ -17,6 +17,10 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    #viewProfessor table, #viewProfessor th, #viewProfessor td { font-size: 14px !important; line-height: 1.4 !important; }
+    table th, table td { font-size: 13px !important; line-height: 1.35 !important; }
+  </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen font-sans">
 
@@ -691,8 +695,8 @@ window.exportarPDFProfessor = function() {
   doc.autoTable({
     head: [['Aula', 'Horário', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta']],
     body, startY: 36, margin: { left: 10, right: 10, bottom: 12 }, theme: 'grid',
-    styles: { fontSize: 7.5, cellPadding: 2.2, halign: 'center', valign: 'middle', overflow: 'linebreak' },
-    headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold', fontSize: 8 },
+    styles: { fontSize: 9.5, cellPadding: 3, halign: 'center', valign: 'middle', overflow: 'linebreak' },
+    headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold', fontSize: 10 },
     columnStyles: { 0: { cellWidth: 14, fontStyle: 'bold' }, 1: { cellWidth: 22 } },
     didParseCell: d => {
       if (d.section === 'body' && (d.cell.raw === 'Intervalo' || d.cell.raw === 'Almoço')) {
@@ -708,6 +712,7 @@ if (document.getElementById('selectProfessor')) window.renderTabelaProfessor();
 </script>
 </body>
 </html>
+
 
 
 
