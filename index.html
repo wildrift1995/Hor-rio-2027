@@ -1,0 +1,601 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Horário Geral 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+    .sticky-col { position: sticky; left: 0; z-index: 10; }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen font-sans">
+
+  <header class="bg-indigo-700 text-white shadow-md no-print">
+    <div class="max-w-[1600px] mx-auto px-4 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Horário Geral 2026</h1>
+        <p class="text-indigo-200 text-xs sm:text-sm">07:00h às 16:00h • 13 Salas (6º ano ao 2º EM)</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="tabGeral" onclick="mudarAba('geral')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white text-indigo-700 shadow-sm transition cursor-pointer">
+          📅 Horário Geral
+        </button>
+        <button id="tabProfessor" onclick="mudarAba('professor')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-500 transition cursor-pointer">
+          👨‍🏫 Por Professor
+        </button>
+        <button id="tabTurma" onclick="mudarAba('turma')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-500 transition cursor-pointer">
+          🏫 Por Turma
+        </button>
+                <select id="selectAno" onchange="carregarAnoSalvo(this.value)" class="px-3 py-2 rounded-lg text-sm font-semibold bg-indigo-800 text-white border border-indigo-500 cursor-pointer" title="Selecionar Ano"></select>
+        <button onclick="guardarHorario()" class="px-3 py-2 rounded-lg text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-500 transition cursor-pointer" title="Guardar horário atual">
+          💾 Guardar
+        </button>
+        <label class="px-3 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-white hover:bg-amber-400 transition cursor-pointer inline-flex items-center gap-1" title="Importar novo horário em PDF">
+          📥 Importar PDF
+          <input id="inputPdfHorario" type="file" accept="application/pdf,.pdf" class="hidden" onchange="importarHorarioPDF(event)" />
+        </label>
+        <button onclick="window.print()" class="px-3 py-2 rounded-lg text-sm font-semibold bg-indigo-800 text-indigo-100 hover:bg-indigo-900 transition cursor-pointer" title="Imprimir">
+          🖨️
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1600px] mx-auto p-4 space-y-4">
+
+    <!-- ABA 1: HORÁRIO GERAL -->
+    <section id="viewGeral" class="space-y-4">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 no-print">
+        <div class="flex flex-wrap gap-1.5" id="botoesDias"></div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="buscaGeral" type="text" placeholder="Buscar professor ou disciplina..."
+            class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 w-64" />
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm border-collapse min-w-[1100px]">
+          <thead id="theadGeral"></thead>
+          <tbody id="tbodyGeral"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ABA 2: POR PROFESSOR -->
+    <section id="viewProfessor" class="hidden space-y-4">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+        <div class="flex items-center gap-3 flex-wrap">
+          <label for="selectProfessor" class="font-bold text-slate-700 text-sm">Selecione o Professor(a):</label>
+          <select id="selectProfessor" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white font-semibold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[200px]"></select>
+        </div>
+        <div id="resumoProfessor" class="flex flex-wrap gap-2 text-xs font-semibold"></div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm border-collapse min-w-[780px]">
+          <thead>
+            <tr class="bg-slate-800 text-white">
+              <th class="p-2.5 border border-slate-700 w-16">Aula</th>
+              <th class="p-2.5 border border-slate-700 w-32">Horário</th>
+              <th class="p-2.5 border border-slate-700">Segunda</th>
+              <th class="p-2.5 border border-slate-700">Terça</th>
+              <th class="p-2.5 border border-slate-700">Quarta</th>
+              <th class="p-2.5 border border-slate-700">Quinta</th>
+              <th class="p-2.5 border border-slate-700">Sexta</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyProfessor"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ABA 3: POR TURMA -->
+    <section id="viewTurma" class="hidden space-y-4">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+        <div class="flex items-center gap-3 flex-wrap">
+          <label for="selectTurma" class="font-bold text-slate-700 text-sm">Selecione a Turma:</label>
+          <select id="selectTurma" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white font-semibold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[140px]"></select>
+        </div>
+        <div class="text-xs text-slate-500 font-medium">Grade semanal completa da sala selecionada</div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm border-collapse min-w-[780px]">
+          <thead>
+            <tr class="bg-slate-800 text-white">
+              <th class="p-2.5 border border-slate-700 w-16">Aula</th>
+              <th class="p-2.5 border border-slate-700 w-32">Horário</th>
+              <th class="p-2.5 border border-slate-700">Segunda</th>
+              <th class="p-2.5 border border-slate-700">Terça</th>
+              <th class="p-2.5 border border-slate-700">Quarta</th>
+              <th class="p-2.5 border border-slate-700">Quinta</th>
+              <th class="p-2.5 border border-slate-700">Sexta</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyTurma"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+<script>
+const TURMAS = ['6A','6B','6C','7A','7B','8A','8B','8C','9A','9B','1A','1B','2A'];
+const DIAS = ['Segunda','Terça','Quarta','Quinta','Sexta'];
+const SLOTS = [
+  { key: '1', label: '1ª', hora: '07:00-07:50h' },
+  { key: '2', label: '2ª', hora: '07:50-08:40h' },
+  { key: '3', label: '3ª', hora: '08:40-09:30h' },
+  { key: 'I1', label: 'Intervalo', hora: '09:30-09:45h', intervalo: true },
+  { key: '4', label: '4ª', hora: '09:45-10:35h' },
+  { key: '5', label: '5ª', hora: '10:35-11:25h' },
+  { key: 'AL', label: 'Almoço', hora: '11:25-12:25h', intervalo: true },
+  { key: '6', label: '6ª', hora: '12:25-13:15h' },
+  { key: '7', label: '7ª', hora: '13:15-14:05h' },
+  { key: 'I2', label: 'Intervalo', hora: '14:05-14:20h', intervalo: true },
+  { key: '8', label: '8ª', hora: '14:20-15:10h' },
+  { key: '9', label: '9ª', hora: '15:10-16:00h' }
+];
+
+// Ordem de cada linha: ['6A','6B','6C','7A','7B','8A','8B','8C','9A','9B','1A','1B','2A']
+const DADOS = {
+  'Segunda': {
+    '1': ['Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria'],
+    '2': ['PV - Romero','Ciências - Luís H.','Matemática - Letícia','Matemática - Gabriel','Arte - Victória','Ciências - Lucas','Tecnologia - Bruna','Arte - Adriana','Geografia - Andrea','OE Port. - Janaina','Inglês - Leandra','OE Port. - Sérgio','História - Rafaela'],
+    '3': ['Matemática - Letícia','PV - Romero','Ciências - Luís H.','Matemática - Gabriel','Arte - Victória','Ciências - Lucas','Tecnologia - Bruna','Matemática - Julia','Português - Sérgio','OE Port. - Janaina','Inglês - Leandra','Robótica - Raphael','História - Rafaela'],
+    '4': ['Ciências - Luís H.','Prat. Exp. - Bruna','Red. Leitura - Sandra','Português - Leandra','OE Mat. - Julia','Português - Sérgio','História - Rafaela','Ciências - Lucas','Matemática - Gabriel','História - Romero','Red. Leitura - Mariana','Robótica - Raphael','Ed. Financ. - Valdecir'],
+    '5': ['Prat. Exp. - Bruna','História - Romero','Red. Leitura - Sandra','Português - Leandra','Ciências - Luís H.','Português - Sérgio','História - Rafaela','OE Port. - Janaina','Matemática - Gabriel','Ciências - Lucas','Red. Leitura - Mariana','OE Mat. - Julia','Ed. Financ. - Valdecir'],
+    '6': ['Red. Leitura - Sandra','Inglês - Mariana','História - Romero','Ciências - Luís H.','Português - Leandra','OE Port. - Janaina','Matemática - Julia','Ed. Financ. - Bruna','Ciências - Lucas','Português - Sérgio','Filosofia - Rafaela','Matemática - Valdecir','Física - Raphael'],
+    '7': ['Red. Leitura - Sandra','Inglês - Mariana','História - Romero','Ciências - Luís H.','Português - Leandra','Matemática - Julia','OE Port. - Janaina','Ed. Financ. - Bruna','Ciências - Lucas','Português - Sérgio','Filosofia - Rafaela','Matemática - Valdecir','Física - Raphael'],
+    '8': ['Português - Janaina','Ed. Física - André','Ciências - Luís H.','Ed. Financ. - Valdecir','Tecnologia - Alexandre','Matemática - Julia','Ciências - Lucas','História - Romero','EMA - André','EMA - Rosana','OE Port. - Sérgio','História - Rafaela','Português - Leandra'],
+    '9': ['História - Romero','Ciências - Luís H.','Português - Janaina','Ed. Financ. - Valdecir','Tecnologia - Alexandre','Ed. Física - André','Ciências - Lucas','Português - Sérgio','EMA - André','EMA - Rosana','OE Mat. - Julia','História - Rafaela','Português - Leandra']
+  },
+  'Terça': {
+    '1': ['Clube juvenil','Clube juvenil','Clube juvenil','Clube juvenil','Clube juvenil','Clube juvenil','Clube juvenil','Clube juvenil','Clube juvenil','Clube juvenil','Clube juvenil','Clube juvenil','Clube juvenil'],
+    '2': ['Clube juvenil','Clube juvenil','Clube juvenil','Clube juvenil','Clube juvenil','Clube juvenil','Clube juvenil','Clube juvenil','Clube juvenil','Clube juvenil','Clube juvenil','Clube juvenil','Clube juvenil'],
+    '3': ['Geografia - Andrea','Ed. Física - André','PV - Romero','Ciências - Luís H.','PV - Adriana','Inglês - Mariana','História - Rafaela','Geografia - Alexandre','Prat. Exp. - Raphael','Ciências - Lucas','PV - Victória','Inglês - Leandra','Matemática - Bruna'],
+    '4': ['OE Mat. - Valdecir','Arte - Victória','Matemática - Letícia','Red. Leitura - Janaina','Robótica - Luís H.','Inglês - Mariana','Matemática - Julia','Ed. Física - André','Arte - Adriana','Ciências - Lucas','Química - Raphael','Inglês - Leandra','Ed. Física - Rosana'],
+    '5': ['OE Mat. - Valdecir','Arte - Victória','Matemática - Letícia','Red. Leitura - Janaina','Robótica - Luís H.','Arte - Adriana','Matemática - Julia','Ed. Física - André','Ciências - Lucas','Matemática - Gabriel','Química - Raphael','Prat. Exp. - Bruna','Português - Leandra'],
+    '6': ['EMA - André','EMA - Adriana','EMA - Victória','Matemática - Gabriel','Geografia - Andrea','Tecnologia - Bruna','Geografia - Alexandre','Ciências - Lucas','Português - Sérgio','OE Mat. - Julia','Matemática - Valdecir','Física - Raphael','Programação - Luís H.'],
+    '7': ['EMA - André','EMA - Adriana','EMA - Victória','Matemática - Gabriel','Geografia - Andrea','Tecnologia - Bruna','Geografia - Alexandre','Prat. Exp. - Raphael','Português - Sérgio','OE Mat. - Julia','História - Rafaela','Ed. Física - Rosana','Programação - Luís H.'],
+    '8': ['Inglês - Mariana','Português - Janaina','Ed. Física - André','Geografia - Andrea','Matemática - Gabriel','Geografia - Alexandre','Arte - Adriana','Tecnologia - Bruna','OE Mat. - Julia','Português - Sérgio','História - Rafaela','Ed. Física - Rosana','Química - Raphael'],
+    '9': ['Inglês - Mariana','Português - Janaina','Ed. Física - André','PV - Adriana','Matemática - Gabriel','Geografia - Alexandre','Português - Sérgio','Tecnologia - Bruna','OE Mat. - Julia','Geografia - Andrea','Ed. Física - Rosana','Português - Sandra','Química - Raphael']
+  },
+  'Quarta': {
+    '1': ['Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria'],
+    '2': ['Matemática - Letícia','OE Mat. - Valdecir','Tecnologia - Alexandre','Geografia - Andrea','Matemática - Gabriel','História - Rafaela','Ciências - Lucas','História - Romero','OE Port. - Janaina','Inglês - Mariana','Robótica - Raphael','Português - Sandra','Inglês - Leandra'],
+    '3': ['Matemática - Letícia','OE Mat. - Valdecir','Tecnologia - Alexandre','Geografia - Andrea','História - Rafaela','Robótica - Gabriel','Matemática - Julia','História - Romero','OE Port. - Janaina','Inglês - Mariana','Robótica - Raphael','Português - Sandra','Inglês - Leandra'],
+    '4': ['História - Romero','Matemática - Letícia','Ciências - Luís H.','Tecnologia - Alexandre','História - Rafaela','Robótica - Gabriel','Ed. Física - André','Matemática - Julia','Tecnologia - Victória','Geografia - Andrea','Ed. Financ. - Valdecir','Química - Raphael','Prat. Exp. - Bruna'],
+    '5': ['História - Romero','Matemática - Letícia','Geografia - Andrea','Tecnologia - Alexandre','Ciências - Luís H.','Ciências - Lucas','OE Mat. - Gabriel','Matemática - Julia','Tecnologia - Victória','Arte - Adriana','Ed. Financ. - Valdecir','Química - Raphael','Empreend. - André'],
+    '6': ['Português - Janaina','OE Port. - Sandra','Arte - Victória','Prat. Exp. - Julia','Geografia - Andrea','Ed. Física - André','Ed. Financ. - Bruna','Ciências - Lucas','Matemática - Gabriel','História - Romero','Arte - Adriana','Matemática - Valdecir','Red. Leitura - Mariana'],
+    '7': ['Geografia - Andrea','OE Port. - Sandra','Arte - Victória','OE Mat. - Julia','Ciências - Luís H.','Português - Sérgio','Ed. Financ. - Bruna','Ciências - Lucas','Matemática - Gabriel','História - Romero','Arte - Adriana','Matemática - Valdecir','Red. Leitura - Mariana'],
+    '8': ['Arte - Victória','Robótica - Luís H.','OE Mat. - Valdecir','EMA - André','EMA - Adriana','Matemática - Julia','Português - Sérgio','Inglês - Mariana','Robótica - Raphael','Matemática - Gabriel','Português - Sandra','Biologia - Lucas','Matemática - Bruna'],
+    '9': ['Arte - Victória','Robótica - Luís H.','OE Mat. - Valdecir','EMA - André','EMA - Adriana','Matemática - Julia','Geografia - Alexandre','Inglês - Mariana','Robótica - Raphael','Matemática - Gabriel','Ed. Física - Rosana','Biologia - Lucas','Matemática - Bruna']
+  },
+  'Quinta': {
+    '1': ['Eletivas - Letícia','Eletivas - Leandra','Eletivas - Sandra','Eletivas - Bruna','Eletivas - Alexandre','Eletivas - Janaina','Eletivas - Sérgio','Eletivas - Gabriel','Eletivas - Julia','Eletivas - Andrea','Eletivas - Mariana','Eletivas - Rosana','Eletivas - Valdecir'],
+    '2': ['Eletivas - Letícia','Eletivas - Leandra','Eletivas - Sandra','Eletivas - Bruna','Eletivas - Alexandre','Eletivas - Janaina','Eletivas - Sérgio','Eletivas - Gabriel','Eletivas - Julia','Eletivas - Andrea','Eletivas - Mariana','Eletivas - Rosana','Eletivas - Valdecir'],
+    '3': ['Geografia - Andrea','Matemática - Letícia','Português - Janaina','Ed. Física - André','OE Port. - Sandra','Ciências - Lucas','Matemática - Julia','Português - Sérgio','PV - Adriana','Tecnologia - Victória','Matemática - Valdecir','Filosofia - Rafaela','Português - Leandra'],
+    '4': ['OE Port. - Sandra','Português - Janaina','Geografia - Andrea','Inglês - Mariana','Ed. Física - André','Red. Leitura - Leandra','PV - Romero','Português - Sérgio','Ed. Física - Rosana','Tecnologia - Victória','Geografia - Alexandre','Filosofia - Rafaela','Robótica - Adriana'],
+    '5': ['OE Port. - Sandra','Português - Janaina','Geografia - Andrea','Inglês - Mariana','História - Rafaela','Red. Leitura - Leandra','Ed. Física - André','PV - Romero','Ed. Física - Rosana','Português - Sérgio','Geografia - Alexandre','PV - Victória','Robótica - Adriana'],
+    '6': ['Ed. Física - André','Geografia - Andrea','Prat. Exp. - Bruna','Arte - Victória','Inglês - Mariana','Português - Sérgio','Red. Leitura - Leandra','Robótica - Adriana','História - Romero','Ed. Física - Rosana','Português - Sandra','Geografia - Alexandre','Sociologia - Rafaela'],
+    '7': ['Ed. Física - André','Geografia - Andrea','História - Romero','Arte - Victória','Inglês - Mariana','Prat. Exp. - Raphael','Red. Leitura - Leandra','Robótica - Adriana','Português - Sérgio','Ed. Física - Rosana','Prat. Exp. - Bruna','Geografia - Alexandre','Sociologia - Rafaela'],
+    '8': ['Ciências - Luís H.','História - Romero','Inglês - Mariana','História - Rafaela','Ed. Financ. - Valdecir','Ed. Financ. - Bruna','Português - Sérgio','Geografia - Alexandre','Geografia - Andrea','PV - Adriana','EMA - Rosana','EMA - André','EMA - Victória'],
+    '9': ['Ciências - Luís H.','História - Romero','Inglês - Mariana','História - Rafaela','Ed. Financ. - Valdecir','Ed. Financ. - Bruna','Português - Sérgio','Geografia - Alexandre','Geografia - Andrea','Prat. Exp. - Raphael','EMA - Rosana','EMA - André','EMA - Victória']
+  },
+  'Sexta': {
+    '1': ['Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria','Tutoria'],
+    '2': ['Português - Janaina','Ciências - Luís H.','Matemática - Letícia','História - Rafaela','Prat. Exp. - Julia','PV - Romero','Prat. Exp. - Raphael','OE Mat. - Gabriel','Inglês - Mariana','Geografia - Andrea','Matemática - Valdecir','Português - Sandra','Geografia - Alexandre'],
+    '3': ['Português - Janaina','Geografia - Andrea','Matemática - Letícia','OE Port. - Sandra','Ed. Física - André','História - Rafaela','Ciências - Lucas','Matemática - Julia','Inglês - Mariana','Matemática - Gabriel','Matemática - Valdecir','Física - Raphael','Geografia - Alexandre'],
+    '4': ['Matemática - Letícia','Tecnologia - Alexandre','OE Port. - Sandra','Robótica - Luís H.','Red. Leitura - Janaina','História - Rafaela','Inglês - Mariana','Red. Leitura - Leandra','História - Romero','Matemática - Gabriel','Biologia - Lucas','Ed. Financ. - Valdecir','OE Mat. - Julia'],
+    '5': ['Matemática - Letícia','Tecnologia - Alexandre','OE Port. - Sandra','Robótica - Luís H.','Red. Leitura - Janaina','Matemática - Julia','Inglês - Mariana','Red. Leitura - Leandra','Matemática - Gabriel','Robótica - Raphael','Biologia - Lucas','Ed. Financ. - Valdecir','Matemática - Bruna'],
+    '6': ['Robótica - Luís H.','Matemática - Letícia','Português - Janaina','Matemática - Gabriel','Português - Leandra','Geografia - Alexandre','Robótica - Adriana','Português - Sérgio','Ciências - Lucas','Robótica - Raphael','Português - Sandra','Red. Leitura - Mariana','PV - Victória'],
+    '7': ['Robótica - Luís H.','Matemática - Letícia','Português - Janaina','Ed. Física - André','Português - Leandra','OE Mat. - Gabriel','Robótica - Adriana','Matemática - Julia','História - Romero','Red. Leitura - Sérgio','Português - Sandra','Red. Leitura - Mariana','Biologia - Lucas'],
+    '8': ['Tecnologia - Alexandre','Red. Leitura - Sandra','Robótica - Luís H.','Português - Leandra','Matemática - Gabriel','EMA - Victória','EMA - Rosana','EMA - André','Red. Leitura - Janaina','Red. Leitura - Sérgio','Física - Raphael','Arte - Adriana','Biologia - Lucas'],
+    '9': ['Tecnologia - Alexandre','Red. Leitura - Sandra','Robótica - Luís H.','Português - Leandra','Matemática - Gabriel','EMA - Victória','EMA - Rosana','EMA - André','Red. Leitura - Janaina','Ciências - Lucas','Física - Raphael','Arte - Adriana','Português - Sérgio']
+  }
+};
+
+function normalizarTexto(s) {
+  return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+}
+
+function extrairProfessor(texto) {
+  if (!texto || !texto.includes('-')) return null;
+  const partes = texto.split('-');
+  return partes[partes.length - 1].trim();
+}
+
+function extrairDisciplina(texto) {
+  if (!texto || !texto.includes('-')) return texto;
+  return texto.slice(0, texto.lastIndexOf('-')).trim();
+}
+
+function listarProfessores() {
+  const mapa = new Map();
+  DIAS.forEach(dia => {
+    Object.values(DADOS[dia]).forEach(linha => {
+      linha.forEach(cel => {
+        const p = extrairProfessor(cel);
+        if (p) {
+          const chave = normalizarTexto(p);
+          if (!mapa.has(chave)) mapa.set(chave, p);
+        }
+      });
+    });
+  });
+  return Array.from(mapa.values()).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
+
+let diaAtual = 'Segunda';
+
+function mudarAba(aba) {
+  ['geral','professor','turma'].forEach(nome => {
+    const view = document.getElementById('view' + nome.charAt(0).toUpperCase() + nome.slice(1));
+    const tab = document.getElementById('tab' + nome.charAt(0).toUpperCase() + nome.slice(1));
+    const ativa = nome === aba;
+    view.classList.toggle('hidden', !ativa);
+    tab.className = ativa
+      ? 'px-4 py-2 rounded-lg text-sm font-semibold bg-white text-indigo-700 shadow-sm transition cursor-pointer'
+      : 'px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-500 transition cursor-pointer';
+  });
+}
+
+function renderBotoesDias() {
+  const box = document.getElementById('botoesDias');
+  box.innerHTML = '';
+  DIAS.forEach(dia => {
+    const btn = document.createElement('button');
+    btn.textContent = dia;
+    const ativo = dia === diaAtual;
+    btn.className = ativo
+      ? 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm cursor-pointer'
+      : 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+    btn.onclick = () => {
+      diaAtual = dia;
+      renderBotoesDias();
+      renderTabelaGeral();
+    };
+    box.appendChild(btn);
+  });
+}
+
+function renderTabelaGeral() {
+  const busca = normalizarTexto(document.getElementById('buscaGeral').value);
+  const thead = document.getElementById('theadGeral');
+  const tbody = document.getElementById('tbodyGeral');
+
+  thead.innerHTML = `
+    <tr class="bg-slate-800 text-white">
+      <th class="p-2 border border-slate-700 sticky-col bg-slate-800 w-14">Aula</th>
+      <th class="p-2 border border-slate-700 w-28">Horário</th>
+      ${TURMAS.map(t => `<th class="p-2 border border-slate-700 text-center">${t}</th>`).join('')}
+    </tr>
+  `;
+
+  let html = '';
+  SLOTS.forEach(slot => {
+    if (slot.intervalo) {
+      html += `
+        <tr class="bg-amber-50 text-amber-800 font-semibold text-center">
+          <td class="p-1.5 border border-slate-200 sticky-col bg-amber-50">${slot.label}</td>
+          <td class="p-1.5 border border-slate-200">${slot.hora}</td>
+          <td colspan="${TURMAS.length}" class="p-1.5 border border-slate-200 tracking-wide uppercase text-[11px]">${slot.label}</td>
+        </tr>
+      `;
+      return;
+    }
+
+    const linha = DADOS[diaAtual][slot.key];
+    html += `<tr class="hover:bg-slate-50">
+      <td class="p-2 border border-slate-200 font-bold text-center bg-slate-50 sticky-col">${slot.label}</td>
+      <td class="p-2 border border-slate-200 text-center text-slate-600 whitespace-nowrap text-[11px]">${slot.hora}</td>
+      ${linha.map(cel => {
+        const match = busca && normalizarTexto(cel).includes(busca);
+        const dim = busca && !match;
+        const prof = extrairProfessor(cel);
+        const disc = extrairDisciplina(cel);
+        const cls = match
+          ? 'bg-emerald-100 text-emerald-900 font-bold ring-1 ring-inset ring-emerald-400'
+          : (dim ? 'opacity-25' : '');
+        return `<td class="p-1.5 border border-slate-200 text-center align-middle ${cls}">
+          <div class="font-semibold leading-tight">${disc}</div>
+          ${prof ? `<div class="text-[11px] text-slate-500 mt-0.5">${prof}</div>` : ''}
+        </td>`;
+      }).join('')}
+    </tr>`;
+  });
+
+  tbody.innerHTML = html;
+}
+
+function renderTabelaProfessor() {
+  const profSel = document.getElementById('selectProfessor').value;
+  const profNorm = normalizarTexto(profSel);
+  const tbody = document.getElementById('tbodyProfessor');
+  const resumo = document.getElementById('resumoProfessor');
+
+  let totalSemana = 0;
+  const totalDia = { Segunda: 0, Terça: 0, Quarta: 0, Quinta: 0, Sexta: 0 };
+
+  let html = '';
+  SLOTS.forEach(slot => {
+    if (slot.intervalo) {
+      html += `
+        <tr class="bg-amber-50 text-amber-800 font-semibold text-center">
+          <td class="p-1.5 border border-slate-200">${slot.label}</td>
+          <td class="p-1.5 border border-slate-200">${slot.hora}</td>
+          <td colspan="5" class="p-1.5 border border-slate-200 uppercase text-[11px]">${slot.label}</td>
+        </tr>
+      `;
+      return;
+    }
+
+    html += `<tr>
+      <td class="p-2 border border-slate-200 font-bold text-center bg-slate-50">${slot.label}</td>
+      <td class="p-2 border border-slate-200 text-center text-slate-600 whitespace-nowrap text-[11px]">${slot.hora}</td>
+      ${DIAS.map(dia => {
+        const linha = DADOS[dia][slot.key];
+        const achados = [];
+        linha.forEach((cel, idx) => {
+          const p = extrairProfessor(cel);
+          if (p && normalizarTexto(p) === profNorm) {
+            achados.push({ turma: TURMAS[idx], disc: extrairDisciplina(cel) });
+          }
+        });
+
+        if (achados.length === 0) {
+          return `<td class="p-2 border border-slate-200 text-center text-slate-300">—</td>`;
+        }
+
+        totalSemana += achados.length;
+        totalDia[dia] += achados.length;
+
+        return `<td class="p-1.5 border border-slate-200 bg-indigo-50 text-center">
+          ${achados.map(a => `
+            <div class="inline-flex flex-col items-center bg-white border border-indigo-200 rounded-md px-2 py-1 m-0.5 shadow-sm">
+              <span class="text-xs font-extrabold text-indigo-700">${a.turma}</span>
+              <span class="text-[11px] text-slate-600">${a.disc}</span>
+            </div>
+          `).join('')}
+        </td>`;
+      }).join('')}
+    </tr>`;
+  });
+
+  tbody.innerHTML = html;
+  resumo.innerHTML = `
+    <span class="px-2.5 py-1 rounded-md bg-indigo-100 text-indigo-800">Total na semana: ${totalSemana} aula(s)</span>
+    ${DIAS.map(d => `<span class="px-2 py-1 rounded-md bg-slate-100 text-slate-700">${d.slice(0,3)}: ${totalDia[d]}</span>`).join('')}
+  `;
+}
+
+function renderTabelaTurma() {
+  const turmaSel = document.getElementById('selectTurma').value;
+  const idx = TURMAS.indexOf(turmaSel);
+  const tbody = document.getElementById('tbodyTurma');
+
+  let html = '';
+  SLOTS.forEach(slot => {
+    if (slot.intervalo) {
+      html += `
+        <tr class="bg-amber-50 text-amber-800 font-semibold text-center">
+          <td class="p-1.5 border border-slate-200">${slot.label}</td>
+          <td class="p-1.5 border border-slate-200">${slot.hora}</td>
+          <td colspan="5" class="p-1.5 border border-slate-200 uppercase text-[11px]">${slot.label}</td>
+        </tr>
+      `;
+      return;
+    }
+
+    html += `<tr class="hover:bg-slate-50">
+      <td class="p-2 border border-slate-200 font-bold text-center bg-slate-50">${slot.label}</td>
+      <td class="p-2 border border-slate-200 text-center text-slate-600 whitespace-nowrap text-[11px]">${slot.hora}</td>
+      ${DIAS.map(dia => {
+        const cel = DADOS[dia][slot.key][idx];
+        const prof = extrairProfessor(cel);
+        const disc = extrairDisciplina(cel);
+        return `<td class="p-2 border border-slate-200 text-center">
+          <div class="font-semibold text-slate-800">${disc}</div>
+          ${prof ? `<div class="text-[11px] text-indigo-600 font-medium mt-0.5">${prof}</div>` : ''}
+        </td>`;
+      }).join('')}
+    </tr>`;
+  });
+
+  tbody.innerHTML = html;
+}
+
+// Inicialização
+(function init() {
+  const profs = listarProfessores();
+  const selProf = document.getElementById('selectProfessor');
+  selProf.innerHTML = profs.map(p => `<option value="${p}">${p}</option>`).join('');
+  selProf.addEventListener('change', renderTabelaProfessor);
+
+  const selTurma = document.getElementById('selectTurma');
+  selTurma.innerHTML = TURMAS.map(t => `<option value="${t}">${t}</option>`).join('');
+  selTurma.addEventListener('change', renderTabelaTurma);
+
+  document.getElementById('buscaGeral').addEventListener('input', renderTabelaGeral);
+
+  renderBotoesDias();
+  renderTabelaGeral();
+  renderTabelaProfessor();
+  renderTabelaTurma();
+})();
+</script>
+<!-- LOGICA_GUARDAR_IMPORTAR_PDF -->
+<script>
+(function(){
+  const STORAGE_KEY = 'horarios_salvos_v1';
+  const DADOS_ORIGINAIS_2026 = JSON.parse(JSON.stringify(DADOS));
+
+  function obterMapaSalvos() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const obj = raw ? JSON.parse(raw) : {};
+      if (!obj['2026']) obj['2026'] = DADOS_ORIGINAIS_2026;
+      return obj;
+    } catch (e) {
+      return { '2026': DADOS_ORIGINAIS_2026 };
+    }
+  }
+
+  function atualizarSelectAnos(anoAtivo) {
+    const sel = document.getElementById('selectAno');
+    if (!sel) return;
+    const salvos = obterMapaSalvos();
+    const anos = Object.keys(salvos).sort();
+    sel.innerHTML = anos.map(a => `<option value="${a}" ${a === anoAtivo ? 'selected' : ''}>Ano ${a}</option>`).join('');
+  }
+
+  function reRenderizarTudo() {
+    const profs = listarProfessores();
+    const selProf = document.getElementById('selectProfessor');
+    if (selProf) {
+      const atual = selProf.value;
+      selProf.innerHTML = profs.map(p => `<option value="${p}">${p}</option>`).join('');
+      if (profs.includes(atual)) selProf.value = atual;
+    }
+    renderTabelaGeral();
+    renderTabelaProfessor();
+    renderTabelaTurma();
+  }
+
+  window.carregarAnoSalvo = function(ano) {
+    const salvos = obterMapaSalvos();
+    if (!salvos[ano]) return;
+    DIAS.forEach(d => {
+      if (salvos[ano][d]) DADOS[d] = JSON.parse(JSON.stringify(salvos[ano][d]));
+    });
+    reRenderizarTudo();
+  };
+
+  window.guardarHorario = function() {
+    const sel = document.getElementById('selectAno');
+    const sugestao = sel && sel.value ? sel.value : '2027';
+    const ano = prompt('Digite o nome/ano para guardar este horário (ex: 2026, 2027):', sugestao);
+    if (!ano) return;
+    const chave = ano.trim();
+    const salvos = obterMapaSalvos();
+    salvos[chave] = JSON.parse(JSON.stringify(DADOS));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(salvos));
+    atualizarSelectAnos(chave);
+
+    // Também baixa um arquivo .json de segurança no computador
+    const blob = new Blob([JSON.stringify(DADOS, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `horario-${chave}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+
+    alert(`Horário "${chave}" guardado com sucesso no navegador e baixado como backup!`);
+  };
+
+  function normalizarDiaTexto(txt) {
+    const n = normalizarTexto(txt);
+    if (n.includes('segunda')) return 'Segunda';
+    if (n.includes('terca')) return 'Terça';
+    if (n.includes('quarta')) return 'Quarta';
+    if (n.includes('quinta')) return 'Quinta';
+    if (n.includes('sexta')) return 'Sexta';
+    return null;
+  }
+
+  window.importarHorarioPDF = async function(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    event.target.value = '';
+
+    if (typeof pdfjsLib === 'undefined') {
+      alert('Biblioteca PDF.js não carregou. Verifique sua conexão com a internet e recarregue a página.');
+      return;
+    }
+
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+
+      let paginasTexto = [];
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await contentOfPage(page);
+        paginasTexto.push(content);
+      }
+
+      const novoDados = JSON.parse(JSON.stringify(DADOS));
+      let aulasReconhecidas = 0;
+
+      paginasTexto.forEach(linhas => {
+        const textoPagina = linhas.join(' ');
+        const dia = normalizarDiaTexto(textoPagina);
+        if (!dia) return;
+
+        // Identifica se a página é do bloco 6A..8B ou 8C..2A
+        const ehBloco1 = /\b6A\b/.test(textoPagina);
+        const ehBloco2 = /\b8C\b/.test(textoPagina) && !ehBloco1;
+        const inicioIdx = ehBloco2 ? 7 : 0;
+
+        linhas.forEach(linha => {
+          const m = linha.match(/^\s*([1-9])[ªa°]?\s+/i);
+          if (!m) return;
+          const slot = m[1];
+          // Remove o número da aula e o horário (ex: 07:00-07:50h)
+          const resto = linha.replace(/^\s*[1-9][ªa°]?\s+/, '').replace(/\d{2}:\d{2}\s*h?\s*[-–]?\s*\d{2}:\d{2}\s*h?/gi, '').trim();
+          const partes = resto.split(/\s*\|\s*|\s{2,}/).map(p => p.trim()).filter(Boolean);
+          if (partes.length < 3) return;
+
+          partes.forEach((val, i) => {
+            const turmaIdx = inicioIdx + i;
+            if (turmaIdx < TURMAS.length && novoDados[dia] && novoDados[dia][slot]) {
+              novoDados[dia][slot][turmaIdx] = val;
+              aulasReconhecidas++;
+            }
+          });
+        });
+      });
+
+      if (aulasReconhecidas === 0) {
+        alert('O PDF foi lido, mas o formato das colunas está diferente do padrão (Aula | Horário | Turmas).\n\nSe for o PDF de 2027, você pode me enviar ele aqui no chat que eu gero a versão exata em segundos!');
+        return;
+      }
+
+      DIAS.forEach(d => { DADOS[d] = novoDados[d]; });
+      reRenderizarTudo();
+      alert(`PDF importado com sucesso! (${aulasReconhecidas} célula(s) atualizada(s)).\n\nConfira a grade e clique em "💾 Guardar" para salvar este ano.`);
+    } catch (e) {
+      alert('Erro ao ler o PDF: ' + (e && e.message ? e.message : e));
+    }
+  };
+
+  async function contentOfPage(page) {
+    const textContent = await page.getTextContent();
+    const porLinha = {};
+    textContent.items.forEach(item => {
+      const y = Math.round(item.transform[5] / 5) * 5;
+      if (!porLinha[y]) porLinha[y] = [];
+      porLinha[y].push({ x: item.transform[4], str: item.str });
+    });
+    return Object.keys(porLinha)
+      .map(Number)
+      .sort((a, b) => b - a)
+      .map(y => porLinha[y].sort((a, b) => a.x - b.x).map(i => i.str).join('  ').trim())
+      .filter(Boolean);
+  }
+
+  atualizarSelectAnos('2026');
+})();
+</script>
+</body>
+</html>
+
