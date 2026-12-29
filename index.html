@@ -13,6 +13,8 @@
     .sticky-col { position: sticky; left: 0; z-index: 10; }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen font-sans">
 
@@ -489,15 +491,44 @@ function renderTabelaTurma() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(salvos));
     atualizarSelectAnos(chave);
 
-    // Também baixa um arquivo .json de segurança no computador
-    const blob = new Blob([JSON.stringify(DADOS, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `horario-${chave}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    // Gera e baixa o PDF (paisagem, 1 dia por página)
+    if (typeof window.jspdf === 'undefined' || !window.jspdf.jsPDF) {
+      alert('Biblioteca jsPDF não carregou. Verifique sua conexão com a internet e recarregue a página.');
+      return;
+    }
 
-    alert(`Horário "${chave}" guardado com sucesso no navegador e baixado como backup!`);
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+
+    DIAS.forEach((dia, idxDia) => {
+      if (idxDia > 0) doc.addPage();
+      doc.setFontSize(14);
+      doc.setTextColor(30, 41, 59);
+      doc.text(`Horário ${chave} - ${dia}-feira (07:00h às 16:00h)`, 10, 12);
+
+      const head = [['Aula', 'Horário', ...TURMAS]];
+      const body = SLOTS.map(slot => slot.intervalo ? [slot.label, slot.hora, ...TURMAS.map(() => slot.label)] : [slot.label, slot.hora, ...DADOS[dia][slot.key]]);
+
+      doc.autoTable({
+        head, body, startY: 16, margin: { left: 6, right: 6, bottom: 8 }, theme: 'grid',
+        styles: { fontSize: 6.2, cellPadding: 1.5, halign: 'center', valign: 'middle', overflow: 'linebreak' },
+        headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold', fontSize: 6.8 },
+        columnStyles: { 0: { cellWidth: 13, fontStyle: 'bold' }, 1: { cellWidth: 20 } },
+        didParseCell: function(data) {
+          if (data.section === 'body') {
+            const val = String(data.cell.raw || '');
+            if (val === 'Intervalo' || val === 'Almoço') {
+              data.cell.styles.fillColor = [254, 243, 199];
+              data.cell.styles.textColor = [146, 64, 14];
+              data.cell.styles.fontStyle = 'bold';
+            }
+          }
+        }
+      });
+    });
+
+    doc.save(`horario-${chave}.pdf`);
+    alert(`Horário "${chave}" guardado no navegador e exportado como horario-${chave}.pdf!`);
   };
 
   function normalizarDiaTexto(txt) {
@@ -598,4 +629,5 @@ function renderTabelaTurma() {
 </script>
 </body>
 </html>
+
 
