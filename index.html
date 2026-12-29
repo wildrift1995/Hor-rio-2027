@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
@@ -6,6 +6,8 @@
   <title>Horário Geral 2026</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+        @page { size: portrait; margin: 10mm; }
+    #viewProfessor table { font-size: 12px; }
     @media print {
       .no-print { display: none !important; }
       body { background: #fff !important; }
@@ -69,32 +71,43 @@
       </div>
     </section>
 
-    <!-- ABA 2: POR PROFESSOR -->
-    <section id="viewProfessor" class="hidden space-y-4">
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+        <!-- ABA 2: POR PROFESSOR -->
+    <section id="viewProfessor" class="hidden space-y-4 max-w-[820px] mx-auto">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
         <div class="flex items-center gap-3 flex-wrap">
-          <label for="selectProfessor" class="font-bold text-slate-700 text-sm">Selecione o Professor(a):</label>
-          <select id="selectProfessor" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white font-semibold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[200px]"></select>
-          <button onclick="exportarPDFProfessor()" class="px-3 py-2 rounded-lg text-sm font-semibold bg-rose-600 text-white hover:bg-rose-500 transition cursor-pointer" title="Baixar horário individual em PDF">📄 Exportar PDF</button>
+          <label for="selectProfessor" class="font-bold text-slate-700 text-sm">Professor(a):</label>
+          <select id="selectProfessor" class="px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white font-semibold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[200px]"></select>
+          <button onclick="exportarPDFProfessor()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-500 shadow-sm transition cursor-pointer" title="Baixar horário individual em PDF (Retrato)">📄 Exportar PDF</button>
         </div>
-        <div id="resumoProfessor" class="flex flex-wrap gap-2 text-xs font-semibold"></div>
       </div>
 
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
-        <table class="w-full text-xs sm:text-sm border-collapse min-w-[780px]">
-          <thead>
-            <tr class="bg-slate-800 text-white">
-              <th class="p-2.5 border border-slate-700 w-16">Aula</th>
-              <th class="p-2.5 border border-slate-700 w-32">Horário</th>
-              <th class="p-2.5 border border-slate-700">Segunda</th>
-              <th class="p-2.5 border border-slate-700">Terça</th>
-              <th class="p-2.5 border border-slate-700">Quarta</th>
-              <th class="p-2.5 border border-slate-700">Quinta</th>
-              <th class="p-2.5 border border-slate-700">Sexta</th>
-            </tr>
-          </thead>
-          <tbody id="tbodyProfessor"></tbody>
-        </table>
+      <div class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+        <div class="bg-gradient-to-r from-indigo-700 to-indigo-500 text-white p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <p class="text-indigo-200 text-xs uppercase tracking-wider font-semibold">Horário Individual • Formato Retrato</p>
+              <h2 id="tituloProfessor" class="text-2xl font-bold mt-0.5">—</h2>
+            </div>
+            <div id="resumoProfessor" class="flex flex-wrap gap-1.5 text-xs font-semibold"></div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto p-3">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-800 text-white">
+                <th class="p-2 border border-slate-700 w-12">Aula</th>
+                <th class="p-2 border border-slate-700 w-24">Horário</th>
+                <th class="p-2 border border-slate-700">Segunda</th>
+                <th class="p-2 border border-slate-700">Terça</th>
+                <th class="p-2 border border-slate-700">Quarta</th>
+                <th class="p-2 border border-slate-700">Quinta</th>
+                <th class="p-2 border border-slate-700">Sexta</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyProfessor"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -628,7 +641,24 @@ function renderTabelaTurma() {
   atualizarSelectAnos('2026');
 })();
 </script>
+
 <script>
+const _origRenderProf = window.renderTabelaProfessor;
+window.renderTabelaProfessor = function() {
+  const profSel = document.getElementById('selectProfessor')?.value || '';
+  const titulo = document.getElementById('tituloProfessor');
+  if (titulo) titulo.textContent = profSel || '—';
+  if (typeof _origRenderProf === 'function') _origRenderProf();
+  const resumo = document.getElementById('resumoProfessor');
+  if (resumo) {
+    resumo.querySelectorAll('span').forEach((sp, i) => {
+      sp.className = i === 0
+        ? 'px-2.5 py-1 rounded-full bg-white text-indigo-800 font-bold shadow-sm'
+        : 'px-2 py-1 rounded-full bg-indigo-800/60 text-white border border-indigo-400/40';
+    });
+  }
+};
+
 window.exportarPDFProfessor = function() {
   if (!window.jspdf || !window.jspdf.jsPDF) { alert('Biblioteca jsPDF não carregou.'); return; }
   const profSel = document.getElementById('selectProfessor')?.value;
@@ -637,6 +667,7 @@ window.exportarPDFProfessor = function() {
   const profNorm = normalizarTexto(profSel);
   let totalSemana = 0;
   const totalDia = { Segunda: 0, Terça: 0, Quarta: 0, Quinta: 0, Sexta: 0 };
+
   const body = SLOTS.map(slot => {
     if (slot.intervalo) return [slot.label, slot.hora, slot.label, slot.label, slot.label, slot.label, slot.label];
     return [slot.label, slot.hora, ...DIAS.map(dia => {
@@ -650,28 +681,39 @@ window.exportarPDFProfessor = function() {
       return achados.join('\n\n');
     })];
   });
-  const doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-  doc.setFontSize(15); doc.setTextColor(30, 41, 59);
-  doc.text(`Horário Individual (${ano}) - Professor(a): ${profSel}`, 10, 14);
-  doc.setFontSize(9); doc.setTextColor(71, 85, 105);
-  doc.text(`Total na semana: ${totalSemana} aula(s)   |   ` + DIAS.map(d => `${d.slice(0,3)}: ${totalDia[d]}`).join('   |   '), 10, 21);
+
+  const doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  doc.setFillColor(67, 56, 202);
+  doc.rect(10, 10, 190, 22, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(8.5);
+  doc.text(`HORÁRIO INDIVIDUAL • ANO ${ano}`, 15, 16);
+  doc.setFontSize(16);
+  doc.text(`Professor(a): ${profSel}`, 15, 24);
+  doc.setFontSize(8.5);
+  doc.text(`Total: ${totalSemana} aula(s)  |  ` + DIAS.map(d => `${d.slice(0,3)}: ${totalDia[d]}`).join('  •  '), 15, 29.5);
+
   doc.autoTable({
     head: [['Aula', 'Horário', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta']],
-    body, startY: 26, margin: { left: 10, right: 10, bottom: 10 }, theme: 'grid',
-    styles: { fontSize: 8, cellPadding: 2.5, halign: 'center', valign: 'middle', overflow: 'linebreak' },
-    headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold', fontSize: 9 },
-    columnStyles: { 0: { cellWidth: 18, fontStyle: 'bold' }, 1: { cellWidth: 26 } },
+    body, startY: 36, margin: { left: 10, right: 10, bottom: 12 }, theme: 'grid',
+    styles: { fontSize: 7.5, cellPadding: 2.2, halign: 'center', valign: 'middle', overflow: 'linebreak' },
+    headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold', fontSize: 8 },
+    columnStyles: { 0: { cellWidth: 14, fontStyle: 'bold' }, 1: { cellWidth: 22 } },
     didParseCell: d => {
       if (d.section === 'body' && (d.cell.raw === 'Intervalo' || d.cell.raw === 'Almoço')) {
         d.cell.styles.fillColor = [254, 243, 199]; d.cell.styles.textColor = [146, 64, 14]; d.cell.styles.fontStyle = 'bold';
       }
     }
   });
-  doc.save('horario-' + normalizarTexto(profSel).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.pdf');
+
+  doc.save('horario-' + normalizarTexto(profSel).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-retrato.pdf');
 };
+
+if (document.getElementById('selectProfessor')) window.renderTabelaProfessor();
 </script>
 </body>
 </html>
+
 
 
 
